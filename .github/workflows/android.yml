@@ -26,7 +26,7 @@ jobs:
 
       - name: Install Android SDK
         run: |
-          yes | sdkmanager --licenses
+          sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
@@ -42,3 +42,4 @@ jobs:
         with:
           name: KiwiWatchReader-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+```
