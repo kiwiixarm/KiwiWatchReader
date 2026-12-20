@@ -11,45 +11,40 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Locate Android SDK Manager
-        shell: bash
+      - name: Install Android SDK manually
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
+          sudo apt-get update
+          sudo apt-get install -y wget unzip
 
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
-            -type f -name sdkmanager 2>/dev/null | head -n 1)
+          mkdir -p "$HOME/android-sdk/cmdline-tools"
 
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager was not found."
-            find "$ANDROID_HOME" -maxdepth 5 -type f
-            exit 1
-          fi
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O tools.zip
 
-          echo "Found sdkmanager at: $SDKMANAGER"
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          unzip -q tools.zip -d "$HOME/android-sdk/cmdline-tools"
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+          mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
 
-      - name: Install Android SDK packages
+          echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> $GITHUB_ENV
+          echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$HOME/android-sdk/platform-tools" >> $GITHUB_PATH
+
+      - name: Accept licenses and install SDK packages
         run: |
-          sdkmanager \
+          yes | sdkmanager --licenses
+          sdkmanager --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
@@ -59,15 +54,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Check project structure
+      - name: Verify Android SDK
         run: |
-          echo "Project files:"
-          ls -la
-          echo "App module:"
-          ls -la app
+          sdkmanager --list_installed
+          echo "SDK installation successful"
 
-      - name: Verify Gradle modules
-        run: gradle projects
+      - name: Verify project structure
+        run: |
+          ls -la
+          ls -la app
 
       - name: Build APK
         run: gradle :app:assembleDebug
