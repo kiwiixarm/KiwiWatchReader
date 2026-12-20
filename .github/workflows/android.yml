@@ -1,4 +1,5 @@
 name: Build Kiwi Watch Reader
+  run: gradle assembleDebug
 
 on:
   workflow_dispatch:
